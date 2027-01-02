@@ -34,8 +34,9 @@ jobs:
         id: lean
         run: |
           python3 -c 'import re, verification.check as c; print("toolchain=" + re.sub(r"[^A-Za-z0-9._-]+", "-", c.TOOLCHAIN))' >> "$GITHUB_OUTPUT"
-      - name: Cache Elan toolchain
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Restore only. The trusted rescan workflow saves the shared Elan cache.
+      - name: Restore Elan toolchain
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.elan
           key: lean-${{ runner.os }}-${{ runner.arch }}-${{ steps.lean.outputs.toolchain }}
@@ -92,6 +93,10 @@ jobs:
         run: |
           rustup toolchain install 1.100.1 --profile minimal --no-self-update
           echo "RUSTUP_TOOLCHAIN=1.100.1" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: compat/edgenet
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Reproduce the payment evidence from clean installs
         run: |
           set -euo pipefail
@@ -152,6 +157,10 @@ jobs:
           if ! python3 -I scripts/ci_preflight.py "$BASE_SHA" --shadow; then
             echo "::warning::Prediction unavailable. Assume all Verify and Downstream jobs."
           fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
+          cache: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -159,7 +168,6 @@ jobs:
       - name: Check public browser fixtures
         run: |
           set -euo pipefail
-          corepack enable
           pnpm install --frozen-lockfile --ignore-scripts
           npm ci --ignore-scripts --prefix compat/js --no-audit --no-fund
           pnpm -s nonce:reader --check

@@ -41,13 +41,16 @@ jobs:
           path: ~/.elan
           key: lean-${{ runner.os }}-${{ runner.arch }}-${{ steps.lean.outputs.toolchain }}
       # Preserve the reviewed checkout before any collector replaces its inputs.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
+          cache: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           package-manager-cache: false
       - name: Retain the published Pulse snapshot
         run: |
-          corepack enable
           pnpm install --frozen-lockfile --ignore-scripts
           pnpm pulse:archive
       - name: Compare listed branch revisions
@@ -241,9 +244,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/branches.json
-          key: branches-${{ hashFiles('scripts/branch_evidence.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            branches-${{ hashFiles('scripts/branch_evidence.py') }}-
+          key: branches-${{ hashFiles('scripts/branch_evidence.py') }}
       - name: Check public branch heads without executing upstream code
         run: |
           python3 scripts/branch_evidence.py "$RUNNER_TEMP/branches.json" > "$RUNNER_TEMP/coverage.md"
